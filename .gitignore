@@ -1,0 +1,7 @@
+*.pem
+*.key
+*.log
+*.ps1
+shape-config.json
+__pycache__/
+.env

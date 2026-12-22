@@ -1,0 +1,80 @@
+name: Claim OCI Always Free A1 VM
+
+on:
+  schedule:
+    # Runs every 5 minutes (unlimited free minutes on public repo)
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: oci-claim-always-free-a1
+  cancel-in-progress: false
+
+jobs:
+  claim-a1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install OCI SDK
+        run: pip install -r requirements.txt
+
+      - name: Run 45-second A1 claim loop (2 OCPU / 12 GB RAM)
+        id: claim
+        env:
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          OCI_REGION: "us-phoenix-1"
+          OCI_SUBNET_ID: ${{ secrets.OCI_SUBNET_ID }}
+          OCI_IMAGE_ID: ${{ secrets.OCI_IMAGE_ID }}
+          OCI_SSH_PUBLIC_KEY: ${{ secrets.OCI_SSH_PUBLIC_KEY }}
+          OCI_AVAILABILITY_DOMAINS: ${{ secrets.OCI_AVAILABILITY_DOMAINS }}
+          OCI_ONS_TOPIC_ID: ${{ secrets.OCI_ONS_TOPIC_ID }}
+          OCI_ONS_ENDPOINT: ${{ secrets.OCI_ONS_ENDPOINT }}
+          OCI_DISPLAY_NAME: "zeminent-always-free-a1"
+          OCI_OCPUS: "2"
+          OCI_MEMORY_GB: "12"
+          OCI_BOOT_VOLUME_GB: "100"
+          LOOP_DURATION_SECONDS: "240"
+          RETRY_DELAY_SECONDS: "45"
+          RATE_LIMIT_BACKOFF_SECONDS: "90"
+          SMTP_EMAIL: ${{ secrets.SMTP_EMAIL }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+        run: python claim_a1.py
+
+      - name: Open GitHub Issue alert and disable workflow on success
+        if: steps.claim.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "OCI Always Free A1 VM Created (${{ steps.claim.outputs.availability_domain }})" \
+            --body "@${{ github.repository_owner }} Your Oracle Cloud Always Free ARM VM (\`${{ steps.claim.outputs.display_name }}\`) has been provisioned in **${{ steps.claim.outputs.availability_domain }}**!
+
+          Check your email (from Oracle Cloud Notifications) or the OCI Console for the Public IP and SSH details.
+
+          This workflow is now being disabled automatically."
+          gh workflow disable oci-claim-a1.yml || true
+
+      - name: Disable workflow if VM already exists
+        if: steps.claim.outputs.already_exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable oci-claim-a1.yml || true
