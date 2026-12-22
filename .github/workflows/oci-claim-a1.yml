@@ -33,7 +33,7 @@ jobs:
       - name: Install OCI SDK
         run: pip install -r requirements.txt
 
-      - name: Run 45-second A1 claim loop (2 OCPU / 12 GB RAM)
+      - name: Run 45-second A1 claim loop (1 OCPU / 6 GB RAM)
         id: claim
         env:
           OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
@@ -48,8 +48,8 @@ jobs:
           OCI_ONS_TOPIC_ID: ${{ secrets.OCI_ONS_TOPIC_ID }}
           OCI_ONS_ENDPOINT: ${{ secrets.OCI_ONS_ENDPOINT }}
           OCI_DISPLAY_NAME: "zeminent-always-free-a1"
-          OCI_OCPUS: "2"
-          OCI_MEMORY_GB: "12"
+          OCI_OCPUS: "1"
+          OCI_MEMORY_GB: "6"
           OCI_BOOT_VOLUME_GB: "100"
           LOOP_DURATION_SECONDS: "240"
           RETRY_DELAY_SECONDS: "45"
