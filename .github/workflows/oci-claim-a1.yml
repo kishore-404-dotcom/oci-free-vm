@@ -50,7 +50,7 @@ jobs:
           OCI_DISPLAY_NAME: "zeminent-always-free-a1"
           OCI_OCPUS: "2"
           OCI_MEMORY_GB: "12"
-          OCI_BOOT_VOLUME_GB: "50"
+          OCI_BOOT_VOLUME_GB: "100"
           LOOP_DURATION_SECONDS: "240"
           RETRY_DELAY_SECONDS: "45"
           RATE_LIMIT_BACKOFF_SECONDS: "90"
